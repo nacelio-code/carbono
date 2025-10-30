@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Carbono Pessoal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f0fff4; }
+        .result-card { transition: all 0.5s; }
+        .gauge-fill { transition: height 1s ease-in-out; }
+    </style>
+</head>
+<body class="p-4 sm:p-8 flex items-center justify-center min-h-screen">
+    <div id="app" class="w-full max-w-3xl mx-auto bg-white rounded-xl shadow-2xl p-6 md:p-10">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-teal-700 mb-2 text-center">🌳 Pegada de Carbono Pessoal</h1>
+        <p class="text-center text-gray-600 mb-8">Calcule seu impacto e descubra como ser mais sustentável.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Formulário de Input -->
+            <div class="bg-green-50 p-6 rounded-lg shadow-inner">
+                <h2 class="text-xl font-bold text-teal-800 mb-4">Seu Estilo de Vida Mensal</h2>
+                
+                <label class="block mb-4">
+                    <span class="text-gray-700">Consumo de Eletricidade (kWh):</span>
+                    <input type="number" id="eletricity" value="200" min="0" class="w-full mt-1 p-2 border border-green-300 rounded-lg">
+                </label>
+                
+                <label class="block mb-4">
+                    <span class="text-gray-700">Km rodados de carro:</span>
+                    <input type="number" id="transport" value="500" min="0" class="w-full mt-1 p-2 border border-green-300 rounded-lg">
+                </label>
+                
+                <label class="block mb-4">
+                    <span class="text-gray-700">Voos de longa distância (por ano):</span>
+                    <input type="number" id="flights" value="0" min="0" class="w-full mt-1 p-2 border border-green-300 rounded-lg">
+                </label>
+
+                <label class="block mb-4">
+                    <span class="text-gray-700">Consumo de Carne Vermelha (vezes/semana):</span>
+                    <input type="number" id="meat" value="2" min="0" class="w-full mt-1 p-2 border border-green-300 rounded-lg">
+                </label>
+
+                <button id="calculateBtn" class="w-full bg-teal-600 text-white font-bold py-3 mt-4 rounded-lg hover:bg-teal-700 transition">Calcular Pegada de Carbono</button>
+            </div>
+
+            <!-- Resultado e Medidor -->
+            <div class="result-card bg-gray-100 p-6 rounded-lg shadow-md flex flex-col items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-bold text-teal-800 mb-4 text-center">Sua Pegada Mensal</h2>
+                    <p class="text-center text-5xl font-extrabold text-teal-600" id="resultValue">0.0</p>
+                    <p class="text-center text-lg text-gray-500 mb-4">toneladas de CO₂ equivalente</p>
+                </div>
+                
+                <!-- Indicador de Medidor Simples (Gauge) -->
+                <div class="w-32 h-32 rounded-full border-8 border-gray-300 overflow-hidden relative mb-4">
+                    <div id="gaugeFill" class="gauge-fill absolute bottom-0 w-full bg-teal-500" style="height: 0%;"></div>
+                </div>
+
+                <div id="recommendation" class="text-center">
+                    <h3 class="font-semibold text-gray-700">Recomendação:</h3>
+                    <p id="recommendationText" class="text-sm text-gray-600 mt-1">Insira seus dados para ver seu impacto!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CO2_FACTORS = {
+            eletricity: 0.0005, // kg CO2 per kWh (fator médio simplificado)
+            transport: 0.23,    // kg CO2 per km (carro a gasolina médio)
+            flights: 1.5,       // toneladas CO2 por voo longo por ano (simplificado)
+            meat: 0.005,        // toneladas CO2 por vez/semana de carne vermelha por mês (simplificado)
+        };
+
+        const calculateBtn = document.getElementById('calculateBtn');
+        const resultValueEl = document.getElementById('resultValue');
+        const gaugeFillEl = document.getElementById('gaugeFill');
+        const recommendationTextEl = document.getElementById('recommendationText');
+
+        function calculateCarbon() {
+            const elec = parseFloat(document.getElementById('eletricity').value) || 0;
+            const transp = parseFloat(document.getElementById('transport').value) || 0;
+            const flights = parseFloat(document.getElementById('flights').value) || 0;
+            const meat = parseFloat(document.getElementById('meat').value) || 0;
+
+            // Conversão para toneladas CO2 equivalente por MÊS
+            // Eletricidade: (kWh * fator) / 1000 kg para tonelada
+            const elec_co2 = (elec * CO2_FACTORS.eletricity) / 1000; 
+            // Transporte: (Km * fator) / 1000 kg para tonelada
+            const transp_co2 = (transp * CO2_FACTORS.transport) / 1000;
+            // Voos: (voos anuais * fator) / 12 meses
+            const flights_co2 = (flights * CO2_FACTORS.flights) / 12; 
+            // Carne: (vezes/semana * 4 semanas * fator)
+            const meat_co2 = meat * 4 * CO2_FACTORS.meat; 
+
+            const totalCO2 = elec_co2 + transp_co2 + flights_co2 + meat_co2;
+            
+            updateDisplay(totalCO2);
+        }
+
+        function updateDisplay(carbon) {
+            resultValueEl.textContent = carbon.toFixed(2);
+            
+            // Metas de sustentabilidade (média mundial aceitável é ~0.35 toneladas/mês, mas isso é só um indicador)
+            const globalTarget = 0.35; 
+            
+            // Altura do medidor (limite máximo de 100% no medidor para 0.7 toneladas/mês)
+            let fillHeight = Math.min(100, (carbon / 0.7) * 100);
+            gaugeFillEl.style.height = `${fillHeight}%`;
+
+            let recText = '';
+            if (carbon < 0.2) {
+                recText = "Parabéns! Sua pegada é excelente. Continue assim.";
+                gaugeFillEl.style.backgroundColor = '#10B981'; // green
+            } else if (carbon >= 0.2 && carbon < 0.45) {
+                recText = "Sua pegada está boa, mas considere reduzir o uso do carro.";
+                gaugeFillEl.style.backgroundColor = '#FBBF24'; // yellow
+            } else {
+                recText = "Atenção! Sua pegada é alta. Priorize transporte público e menos carne vermelha.";
+                gaugeFillEl.style.backgroundColor = '#EF4444'; // red
+            }
+            
+            recommendationTextEl.textContent = recText;
+        }
+
+        calculateBtn.addEventListener('click', calculateCarbon);
+        
+        // Inicializa com o cálculo padrão ao carregar
+        document.addEventListener('DOMContentLoaded', calculateCarbon);
+    </script>
+</body>
+</html>
